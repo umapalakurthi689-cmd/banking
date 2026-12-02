@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Banking System</title>
+  <style>
+/* ===== Design tokens ===== */
+:root{--bg:#0a1128;--panel:#0f1938;--card:#142048;--line:#24336a;--text:#eef2ff;--muted:#a3b0d9;
+  --gold:#e8b84a;--ok:#34d399;--bad:#f87171;--r:16px;--shadow:0 10px 30px rgba(0,0,0,.35)}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:radial-gradient(1200px 600px at 80% -10%,#1b2c66 0,var(--bg) 60%) fixed;color:var(--text);min-height:100vh;line-height:1.5}
+button{font:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hidden{display:none!important}
+h1{font-size:1.9rem}h2{margin-bottom:14px;font-size:1.15rem}p,small{color:var(--muted)}
+
+/* ===== Login ===== */
+.login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login-card{max-width:420px;width:100%;text-align:center;padding:44px 32px;animation:enter .6s ease}
+.login-card .logo{font-size:2.4rem;padding:12px 16px;display:inline-block;margin-bottom:14px}
+.login-card h1{font-family:Georgia,serif}.login-card .holder{font-family:Georgia,serif;font-size:2rem;font-weight:700;color:var(--gold);margin:2px 0 26px}
+
+/* ===== Layout ===== */
+.app{display:flex;min-height:100vh}
+.sidebar{width:240px;background:var(--panel);border-right:1px solid var(--line);padding:24px 16px;position:sticky;top:0;height:100vh;flex-shrink:0;display:flex;flex-direction:column}
+.brand{display:flex;gap:12px;align-items:center;margin-bottom:32px;padding:0 8px}
+.brand small{display:block}.logo{font-size:1.6rem;background:var(--gold);border-radius:12px;padding:6px 9px}
+nav{display:flex;flex-direction:column;gap:6px;flex:1}
+.nav-btn{display:flex;gap:12px;align-items:center;background:none;border:0;padding:12px 14px;border-radius:12px;color:var(--muted);text-align:left;transition:.2s}
+.nav-btn:hover{background:var(--card);color:var(--text);transform:translateX(3px)}
+.nav-btn.active{background:var(--gold);color:#1a1405;font-weight:700;box-shadow:0 6px 18px rgba(232,184,74,.35)}
+.nav-btn.logout{margin-top:auto}
+.count{margin-left:auto;background:rgba(255,255,255,.16);border-radius:99px;padding:0 9px;font-size:.8rem}
+main{flex:1;padding:36px clamp(16px,4vw,48px);max-width:1150px;margin:0 auto;width:100%;min-width:0}
+.view{display:none}.view.active{display:block;animation:enter .4s ease}
+@keyframes enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:24px;flex-wrap:wrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--shadow)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+.pill{display:inline-flex;align-items:center;gap:8px;background:rgba(52,211,153,.12);color:var(--ok);padding:6px 14px;border-radius:99px;font-weight:600;font-size:.85rem;white-space:nowrap}
+.pill.out{background:rgba(248,113,113,.12);color:var(--bad)}.pill b{color:var(--text)}
+.dot{width:9px;height:9px;border-radius:50%;background:currentColor;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.3}}
+
+/* ===== Balance hero & stats ===== */
+.hero{position:relative;overflow:hidden;background:linear-gradient(135deg,#1c3170,#0d1738);padding:28px}
+.hero::after{content:"";position:absolute;right:-60px;top:-70px;width:230px;height:230px;border-radius:50%;border:40px solid rgba(232,184,74,.16)}
+.amount{font-family:Georgia,serif;font-size:clamp(2.3rem,7vw,3.5rem);font-weight:700;color:var(--gold);margin:2px 0 18px}
+.meta{display:flex;gap:40px;flex-wrap:wrap;margin-bottom:20px}.meta small{display:block}
+.actions{display:flex;gap:12px;flex-wrap:wrap;position:relative;z-index:1}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:20px}
+.stat b{display:block;font-size:1.7rem;margin:4px 0}
+.bar{height:14px;background:var(--panel);border-radius:9px;overflow:hidden;display:flex;margin:10px 0}
+.bar div{height:100%;transition:width .8s ease}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.feed{list-style:none;padding:0;display:flex;flex-direction:column;gap:12px}.feed li{display:flex;gap:12px}.feed small{display:block}
+.feed .amt{margin-left:auto;font-weight:700}.in{color:var(--ok)}.outc{color:var(--bad)}
+
+/* ===== Buttons & forms ===== */
+.btn{border:1px solid var(--line);background:var(--panel);padding:10px 20px;border-radius:12px;font-weight:600;transition:.2s}
+.btn:hover{transform:translateY(-2px)}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:#1a1405}.btn.primary:hover{box-shadow:0 8px 20px rgba(232,184,74,.45)}
+.btn.big{padding:14px 28px;font-size:1.05rem;width:100%}.btn.ghost{background:none}
+label{font-weight:600;display:block;margin-bottom:6px}.field{margin-bottom:14px}
+input,select{width:100%;padding:13px 16px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--text);font-size:1.05rem}
+input:focus,select:focus{outline:none;border-color:var(--gold)}input.invalid{border-color:var(--bad)}
+.msg{margin-top:6px;font-weight:600;font-size:.9rem;color:var(--bad);min-height:1.3em}
+.form{max-width:520px}
+.chips{display:flex;gap:10px;margin-bottom:20px}
+.chip{background:rgba(232,184,74,.14);color:var(--gold);border:0;border-radius:99px;padding:7px 16px;font-weight:700}.chip:hover{background:var(--gold);color:#1a1405}
+.toolbar{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:18px}
+.reset{margin-top:10px;font-size:.85rem}
+
+/* ===== Table ===== */
+.tablewrap{overflow-x:auto;padding:8px}
+table{width:100%;border-collapse:collapse;min-width:620px}
+th{text-align:left;color:var(--muted);font-size:.85rem;padding:12px}
+td{padding:12px;border-top:1px solid var(--line);font-size:.95rem}
+tbody tr:hover{background:rgba(232,184,74,.06)}
+.empty{text-align:center;padding:40px 20px}.empty span{font-size:3rem}.empty h3{margin:8px 0}
+
+/* ===== Modal & toasts ===== */
+.overlay{position:fixed;inset:0;background:rgba(5,9,25,.75);backdrop-filter:blur(4px);display:grid;place-items:center;z-index:50;padding:16px;animation:fade .2s}
+@keyframes fade{from{opacity:0}}@keyframes pop{50%{transform:scale(1.03)}}
+.modal{max-width:420px;width:100%;animation:pop .3s}.modal h3{margin-bottom:6px}.modal .big-icon{font-size:2.4rem}
+.detail{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.detail span{color:var(--muted)}.detail b{text-align:right}
+.modal-actions{display:flex;gap:12px;justify-content:flex-end;margin-top:20px}
+#toasts{position:fixed;top:20px;right:20px;display:flex;flex-direction:column;gap:10px;z-index:60}
+.toast{background:var(--card);border-left:5px solid var(--gold);padding:14px 18px;border-radius:12px;box-shadow:var(--shadow);animation:slide .3s;max-width:330px}
+.toast.success{border-color:var(--ok)}.toast.error{border-color:var(--bad)}.toast.warn{border-color:var(--gold)}
+@keyframes slide{from{opacity:0;transform:translateX(30px)}}
+
+/* ===== Responsive ===== */
+@media(max-width:900px){.two,.toolbar{grid-template-columns:1fr}}
+@media(max-width:800px){
+  .app{flex-direction:column}
+  .sidebar{position:fixed;bottom:0;top:auto;width:100%;height:auto;padding:6px;border-right:0;border-top:1px solid var(--line);z-index:40}
+  .brand,.reset{display:none}nav{flex-direction:row;justify-content:space-around}
+  .nav-btn{flex-direction:column;gap:2px;font-size:.68rem;padding:8px 6px;position:relative;align-items:center}.nav-btn:hover{transform:none}
+  .nav-btn.logout{margin-top:0}.count{display:none}
+  main{padding-bottom:100px}h1{font-size:1.5rem}
+  #toasts{left:16px;right:16px}.toast{max-width:none}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ===== Login / Welcome ===== -->
+<div class="login" id="login">
+  <div class="card login-card">
+    <span class="logo">🏦</span>
+    <h1>Crown Bank</h1>
+    <p style="margin-bottom:24px">Banking System</p>
+    <p>Welcome back,</p>
+    <div class="holder" data-name></div>
+    <button class="btn primary big" id="login-btn">Log in to your account</button>
+  </div>
+</div>
+
+<!-- ===== App ===== -->
+<div class="app hidden" id="app">
+  <aside class="sidebar">
+    <div class="brand"><span class="logo">🏦</span><div><strong>Crown Bank</strong><small>Banking System</small></div></div>
+    <nav>
+      <button class="nav-btn active" data-view="dashboard"><span>🏠</span>Dashboard</button>
+      <button class="nav-btn" data-view="deposit"><span>⬇️</span>Deposit</button>
+      <button class="nav-btn" data-view="withdraw"><span>⬆️</span>Withdraw</button>
+      <button class="nav-btn" data-view="balance"><span>💼</span>Balance</button>
+      <button class="nav-btn" data-view="history"><span>🕘</span>History<em class="count" id="navCount">0</em></button>
+      <button class="nav-btn logout" id="logout-btn"><span>🚪</span>Logout</button>
+    </nav>
+    <button class="btn ghost reset" id="reset-btn">Reset demo data</button>
+  </aside>
+
+  <main>
+    <!-- Dashboard -->
+    <section class="view active" id="v-dashboard">
+      <div class="page-head"><div><h1>Dashboard</h1><p>Welcome back, <span data-name></span></p></div><span class="pill"><i class="dot"></i>Account active</span></div>
+      <div class="card hero">
+        <p>Total balance</p><div class="amount" data-bal></div>
+        <div class="meta"><div><small>Account holder</small><b data-name></b></div><div><small>Account number</small><b data-no></b></div></div>
+        <div class="actions"><button class="btn primary" data-go="deposit">Deposit money</button><button class="btn" data-go="withdraw">Withdraw money</button></div>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="two">
+        <div class="card"><h2>Money in vs out</h2><div id="ratio"></div></div>
+        <div class="card"><h2>Recent activity</h2><ul class="feed" id="feed"></ul></div>
+      </div>
+    </section>
+
+    <!-- Deposit / Withdraw are built in JS -->
+    <section class="view" id="v-deposit"></section>
+    <section class="view" id="v-withdraw"></section>
+
+    <!-- Balance enquiry -->
+    <section class="view" id="v-balance">
+      <div class="page-head"><div><h1>Balance enquiry</h1><p>Your current balance and account details.</p></div></div>
+      <div class="card hero"><p>Current balance</p><div class="amount" data-bal style="margin-bottom:0"></div></div>
+      <div class="card" style="margin-top:20px"><h2>Customer details</h2><div id="customer"></div></div>
+    </section>
+
+    <!-- History -->
+    <section class="view" id="v-history">
+      <div class="page-head"><div><h1>Transaction history</h1><p>Every deposit and withdrawal on this account.</p></div></div>
+      <div class="toolbar">
+        <input id="search" placeholder="Search by reference or amount">
+        <select id="filter"><option value="all">All types</option><option value="Deposit">Deposits</option><option value="Withdrawal">Withdrawals</option></select>
+      </div>
+      <div class="card tablewrap"><table>
+        <thead><tr><th>Reference</th><th>Type</th><th>Amount</th><th>Date</th><th>Balance after</th></tr></thead>
+        <tbody id="rows"></tbody></table><div id="histEmpty"></div></div>
+    </section>
+  </main>
+</div>
+
+<div class="overlay hidden" id="overlay"><div class="card modal" id="modal"></div></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+/* ============================================================
+   BankAccount: JavaScript version of your Java class.
+   Edit the three values below to match your Java program.
+   ============================================================ */
+const HOLDER = 'Uma', ACC_NO = 'ACC1001234567', OPENING = 10000;
+
+class BankAccount {
+  constructor(holder, no, balance) { this.holder = holder; this.no = no; this.balance = balance; this.tx = []; this.seq = 1000; }
+  deposit(a) {                                   // same rule as Java: amount must be > 0
+    if (!(a > 0)) return { ok: false, msg: 'Deposit amount must be greater than 0.' };
+    this.balance = round(this.balance + a);
+    return this.log('Deposit', a);
+  }
+  withdraw(a) {                                  // amount must be > 0 and not more than the balance
+    if (!(a > 0)) return { ok: false, msg: 'Withdrawal amount must be greater than 0.' };
+    if (a > this.balance) return { ok: false, msg: `Insufficient balance. Available: ${money(this.balance)}.` };
+    this.balance = round(this.balance - a);
+    return this.log('Withdrawal', a);
+  }
+  getBalance() { return this.balance; }
+  log(type, amount) {
+    const t = { id: 'TXN' + (++this.seq), type, amount, date: new Date(), after: this.balance };
+    this.tx.unshift(t);                          // newest first
+    return { ok: true, tx: t };
+  }
+}
+
+/* ---------- Helpers ---------- */
+const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
+const round = n => Math.round(n * 100) / 100;
+const money = n => '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = d => d.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const empty = (i, t, s) => `<div class="empty"><span>${i}</span><h3>${t}</h3><p>${s}</p></div>`;
+const details = rows => rows.map(([k, v]) => `<div class="detail"><span>${k}</span><b>${v}</b></div>`).join('');
+const typePill = t => `<span class="pill ${t === 'Deposit' ? '' : 'out'}">${t}</span>`;
+
+let account = new BankAccount(HOLDER, ACC_NO, OPENING);
+
+function toast(m, t = 'success') {
+  const el = document.createElement('div'); el.className = 'toast ' + t; el.textContent = m;
+  $('#toasts').appendChild(el); setTimeout(() => el.remove(), 3500);
+}
+function openModal(html, acts = [{ label: 'Done', cls: 'primary' }]) {
+  $('#modal').innerHTML = html + `<div class="modal-actions">${acts.map((a, i) => `<button class="btn ${a.cls || ''}" data-act="${i}">${a.label}</button>`).join('')}</div>`;
+  $('#overlay').classList.remove('hidden');
+  $('#modal').onclick = e => { const b = e.target.closest('[data-act]'); if (!b) return; const a = acts[b.dataset.act]; closeModal(); if (a.fn) a.fn(); };
+}
+const closeModal = () => $('#overlay').classList.add('hidden');
+function animateNumber(el, to) {
+  const from = el._v ?? 0, t0 = performance.now(); el._v = to;
+  (function step(t) { const p = Math.min((t - t0) / 500, 1); el.textContent = money(from + (to - from) * p); if (p < 1) requestAnimationFrame(step); })(t0);
+}
+
+/* ---------- Deposit & Withdraw screens ---------- */
+const FORMS = { deposit: ['Deposit money', 'Add money to your account.', 'Deposit'], withdraw: ['Withdraw money', 'Take money out of your account.', 'Withdraw'] };
+Object.entries(FORMS).forEach(([k, [title, sub, btn]]) => {
+  $('#v-' + k).innerHTML = `<div class="page-head"><div><h1>${title}</h1><p>${sub}</p></div><span class="pill">Available <b data-plain></b></span></div>
+  <form class="card form" data-kind="${k}" novalidate>
+    <div class="field"><label for="${k}-amt">Amount (₹)</label>
+      <input id="${k}-amt" type="number" step="0.01" inputmode="decimal" placeholder="Enter ${k === 'deposit' ? 'deposit' : 'withdrawal'} amount">
+      <div class="msg" id="${k}-err"></div></div>
+    <div class="chips">${[500, 1000, 5000].map(n => `<button type="button" class="chip" data-amt="${n}">₹${n}</button>`).join('')}</div>
+    <button class="btn primary big">${btn}</button></form>`;
+});
+
+function parseAmount(raw) {
+  const s = raw.trim();
+  if (!s) return { err: 'Enter an amount.' };
+  const n = Number(s);
+  if (!isFinite(n)) return { err: 'Enter a valid number.' };
+  if (n <= 0) return { err: 'Amount must be greater than 0.' };
+  if (round(n) !== n) return { err: 'Use at most 2 decimal places.' };
+  return { n };
+}
+
+document.addEventListener('submit', e => {
+  const form = e.target.closest('.form'); if (!form) return;
+  e.preventDefault();
+  const k = form.dataset.kind, input = $('#' + k + '-amt');
+  const setErr = m => { input.classList.toggle('invalid', !!m); $('#' + k + '-err').textContent = m || ''; };
+  const p = parseAmount(input.value);
+  if (p.err) { setErr(p.err); return toast(p.err, 'error'); }
+  const r = k === 'deposit' ? account.deposit(p.n) : account.withdraw(p.n);
+  if (!r.ok) { setErr(r.msg); return toast(r.msg, 'error'); }
+  setErr(''); form.reset(); renderAll();
+  toast(`${money(p.n)} ${k === 'deposit' ? 'deposited' : 'withdrawn'} successfully`, 'success');
+  openModal(`<div class="big-icon">✅</div><h3>${r.tx.type} successful</h3><p style="margin-bottom:10px">Here is your receipt.</p>` +
+    details([['Reference', r.tx.id], ['Type', r.tx.type], ['Amount', money(r.tx.amount)], ['Date', fmt(r.tx.date)], ['New balance', money(r.tx.after)]]));
+});
+['deposit', 'withdraw'].forEach(k => $('#' + k + '-amt').addEventListener('input', () => { $('#' + k + '-amt').classList.remove('invalid'); $('#' + k + '-err').textContent = ''; }));
+
+/* ---------- Rendering ---------- */
+function renderAll() {
+  const bal = account.getBalance(), tx = account.tx;
+  const sum = t => round(tx.filter(x => x.type === t).reduce((s, x) => s + x.amount, 0));
+  const dep = sum('Deposit'), wd = sum('Withdrawal');
+
+  $$('[data-bal]').forEach(el => animateNumber(el, bal));
+  $$('[data-plain]').forEach(el => el.textContent = money(bal));
+  $$('[data-name]').forEach(el => el.textContent = account.holder);
+  $$('[data-no]').forEach(el => el.textContent = account.no);
+  $('#navCount').textContent = tx.length;
+
+  $('#stats').innerHTML = [['Total deposited', money(dep)], ['Total withdrawn', money(wd)], ['Transactions', tx.length]]
+    .map(([l, v]) => `<div class="card stat"><small>${l}</small><b>${v}</b></div>`).join('');
+
+  const total = dep + wd;
+  $('#ratio').innerHTML = total
+    ? `<div class="bar"><div style="width:${dep / total * 100}%;background:var(--ok)"></div><div style="width:${wd / total * 100}%;background:var(--bad)"></div></div>
+       <div class="row"><span>Deposits</span><b class="in">${money(dep)}</b></div><div class="row"><span>Withdrawals</span><b class="outc">${money(wd)}</b></div>`
+    : empty('📊', 'No money moved yet', 'Make a deposit or withdrawal to see it here.');
+
+  $('#feed').innerHTML = tx.length
+    ? tx.slice(0, 5).map(t => `<li><span>${t.type === 'Deposit' ? '⬇️' : '⬆️'}</span><div>${t.type}<small>${fmt(t.date)}</small></div>
+        <span class="amt ${t.type === 'Deposit' ? 'in' : 'outc'}">${t.type === 'Deposit' ? '+' : '−'}${money(t.amount)}</span></li>`).join('')
+    : empty('📭', 'No activity yet', 'Your recent transactions will appear here.');
+
+  $('#customer').innerHTML = details([['Account holder', account.holder], ['Account number', account.no], ['Account type', 'Savings'],
+    ['Status', '<span class="pill">Active</span>'], ['Opening balance', money(OPENING)], ['Last transaction', tx.length ? fmt(tx[0].date) : 'None yet']]);
+  renderHistory();
+}
+
+function renderHistory() {
+  const q = $('#search').value.trim().toLowerCase(), f = $('#filter').value;
+  const list = account.tx.filter(t => (f === 'all' || t.type === f) && (!q || t.id.toLowerCase().includes(q) || String(t.amount).includes(q)));
+  $('#rows').innerHTML = list.map(t => `<tr><td><b>${t.id}</b></td><td>${typePill(t.type)}</td>
+    <td class="${t.type === 'Deposit' ? 'in' : 'outc'}"><b>${t.type === 'Deposit' ? '+' : '−'}${money(t.amount)}</b></td><td>${fmt(t.date)}</td><td>${money(t.after)}</td></tr>`).join('');
+  $('#histEmpty').innerHTML = list.length ? '' : account.tx.length
+    ? empty('🔍', 'No transactions found', 'Try a different search or filter.') : empty('🕘', 'No transactions yet', 'Deposit or withdraw money to get started.');
+}
+
+/* ---------- Navigation ---------- */
+function showView(name) {
+  $$('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + name));
+  $$('.nav-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+$$('.nav-btn[data-view]').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
+document.addEventListener('click', e => {
+  const go = e.target.closest('[data-go]'); if (go) showView(go.dataset.go);
+  const chip = e.target.closest('[data-amt]'); if (chip) { const i = chip.closest('form').querySelector('input'); i.value = chip.dataset.amt; i.focus(); }
+});
+
+/* ---------- Login, logout, reset ---------- */
+$('#login-btn').addEventListener('click', () => {
+  $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+  showView('dashboard'); renderAll(); toast(`Welcome back, ${account.holder}!`, 'success');
+});
+$('#logout-btn').addEventListener('click', () => {
+  $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); toast('You have been logged out.', 'warn');
+});
+$('#reset-btn').addEventListener('click', e => {           // two-click reset
+  const b = e.currentTarget;
+  if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Click again to confirm'; setTimeout(() => { delete b.dataset.armed; b.textContent = 'Reset demo data'; }, 4000); return; }
+  delete b.dataset.armed; b.textContent = 'Reset demo data';
+  account = new BankAccount(HOLDER, ACC_NO, OPENING); renderAll(); toast('Demo data reset');
+});
+$('#search').oninput = $('#filter').onchange = renderHistory;
+$('#overlay').addEventListener('click', e => { if (e.target.id === 'overlay') closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+renderAll();
+</script>
+</body>
+</html>
